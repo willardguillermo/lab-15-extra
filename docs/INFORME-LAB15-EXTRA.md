@@ -320,3 +320,44 @@ entorno; claves vacías, cortas o `dev-…` rechazadas; hosts vacíos, `*` o con
 | `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE` | Las cookies solo viajan cifradas | **Robo de cookies** (secuestro de sesión) si se cuela una petición HTTP |
 | `SECURE_HSTS_SECONDS` ≥ 1 año | El navegador recuerda usar solo HTTPS | **SSL stripping**: degradar la primera visita a HTTP |
 | `SECURE_CONTENT_TYPE_NOSNIFF` | `X-Content-Type-Options: nosniff` | **MIME sniffing**: que un archivo subido se interprete como script |
+
+## Paso 9 — La compuerta sobre `team`: terminado = código 0
+
+**Primer intento: rechazada por un falso positivo.** Con las 5 tareas hechas, la compuerta todavía rechazó: el auditor
+estático encontró el texto `|safe` en `shop/team/reviews.py:5`… que era **mi comentario** explicando que *no* lo uso.
+El auditor lee texto y no distingue un comentario de código. No se excluyó el archivo ni se tocó el auditor (AGENTS.md
+lo prohíbe): se reescribió el comentario sin el literal. Lección: la compuerta es estricta a propósito, y un hallazgo se
+**investiga**, no se silencia.
+
+![Falso positivo del auditor](evidencias/cap09a0-gate-falso-positivo.png)
+
+**Segundo intento:**
+
+```text
+$ python manage.py gate --source team
+Compuerta: código de team
+  pruebas     pasan  47   fallan   0
+  auditor     0 hallazgo(s), 0 de severidad ALTA
+  veredicto   ACEPTAR (código de salida 0)
+```
+
+![Compuerta team: aceptar](evidencias/cap09a-gate-team.png)
+
+![Compuerta team en JSON](evidencias/cap09b-gate-team-json.png)
+
+**Campos que lee un agente para saber si su cambio se acepta:**
+
+| Campo | Qué le dice |
+|---|---|
+| `verdict` | `aceptar` / `rechazar` / `no_disponible`: la decisión |
+| `exit_code` | `0` aceptado, `1` rechazado, `2` no se pudo juzgar (es lo que mira un script o un CI) |
+| `tests.failing` | Qué pruebas concretas rompió: por dónde seguir |
+| `findings` | Qué dejó el auditor: `code`, `severity`, `where` (ruta y línea) y `message`, **nunca el valor de un secreto** |
+
+(`tests.total`, `tests.passed`, `tests.failed` y `reason` completan el contexto.)
+
+**¿Por qué un hallazgo MEDIO «sin implementar» también rechaza?** Porque la compuerta responde a *«¿esto está
+terminado y es seguro?»*, no a *«¿encontré un ataque que funcione?»*. Una defensa que todavía es un `TODO` no protege
+nada: si el MEDIO pasara, un agente podría dar por terminado un cambio dejando la búsqueda, el pedido o el escapado sin
+escribir, y la sonda nunca llegaría a probarlos. En `shop/gate.py` la regla es una línea: se acepta solo si
+`tests_ran and tests_failed == 0 and findings == []`; **cualquier** hallazgo, de cualquier severidad, rechaza.

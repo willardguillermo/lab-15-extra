@@ -1,0 +1,8 @@
+
+Compuerta: código de team
+  pruebas     pasan  46   fallan   1
+              test_audit.AuditOfActiveSourceTests.test_static_audit_is_clean
+  auditor     1 hallazgo(s), 1 de severidad ALTA
+              [ALTO ] XSS        shop/team/reviews.py:5
+  veredicto   RECHAZAR (código de salida 1)
+exit=1
