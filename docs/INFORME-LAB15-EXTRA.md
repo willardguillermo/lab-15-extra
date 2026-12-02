@@ -262,3 +262,61 @@ nombre de usuario con HTML también se escapa; la reseña `a < b & c` se guarda 
   cubre **todo** lo que se pinta, venga de donde venga.
 - Por eso la regla de AGENTS.md: *se valida al entrar y se escapa al salir*, y nunca `|safe` ni `mark_safe` con datos
   del cliente.
+
+## Paso 8 — Tarea 5: secretos y ajustes de producción (`shop/team/keys.py`, `shop/team/hardening.py`)
+
+```python
+# keys.py
+PLACEHOLDER = "CHANGE-ME"  # el marcador de .env.example: no es una clave
+
+def payment_key():
+    key = os.environ.get("PAYMENT_API_KEY", "").strip()
+    if not key or key == PLACEHOLDER:
+        raise ImproperlyConfigured("Falta PAYMENT_API_KEY. Defínela en el entorno del servidor (o en tu .env local, "
+                                   "que no se sube al repositorio) …; el marcador CHANGE-ME no vale.")
+    return key
+```
+
+```python
+# hardening.py
+def production_settings(env):
+    key = env.get("DJANGO_SECRET_KEY", "")
+    if len(key) < 32 or key.startswith("dev-"):
+        raise ImproperlyConfigured("DJANGO_SECRET_KEY debe venir del entorno, tener al menos 32 caracteres …")
+    hosts = [h.strip() for h in env.get("DJANGO_ALLOWED_HOSTS", "").split(",") if h.strip()]
+    if not hosts or "*" in hosts:
+        raise ImproperlyConfigured("DJANGO_ALLOWED_HOSTS debe listar los dominios reales …, sin «*».")
+    return {
+        "DEBUG": False, "SECRET_KEY": key, "ALLOWED_HOSTS": hosts,
+        "SECURE_SSL_REDIRECT": True,
+        "SECURE_PROXY_SSL_HEADER": ("HTTP_X_FORWARDED_PROTO", "https"),
+        "SESSION_COOKIE_SECURE": True, "CSRF_COOKIE_SECURE": True,
+        "SECURE_HSTS_SECONDS": ONE_YEAR,          # 31 536 000
+        "SECURE_CONTENT_TYPE_NOSNIFF": True,
+    }
+```
+
+![Pruebas de secretos y HTTPS](evidencias/cap08-test-secrets-https.png)
+
+![Mensajes claros cuando falta la configuración](evidencias/cap08b-sin-clave.png)
+
+**Resultado:** `shop.tests.test_secrets_and_https` → **9 pruebas, OK**. Sin la variable, la tienda **no arranca** y el
+mensaje dice qué hacer, sin mostrar ningún valor.
+
+**Casos de prueba:** la clave sale del entorno; si falta es un error (no un valor por defecto); `CHANGE-ME` se rechaza;
+flags de HTTPS y cookies en `True` y `DEBUG` en `False`; HSTS de al menos un año; cabecera del proxy; clave y hosts del
+entorno; claves vacías, cortas o `dev-…` rechazadas; hosts vacíos, `*` o con `*` rechazados.
+
+**Para qué sirve cada ajuste y qué ataque cierra:**
+
+| Ajuste | Para qué | Ataque que cierra |
+|---|---|---|
+| `SECRET_KEY` del entorno (≥ 32, no `dev-`) | Firma sesiones, tokens y enlaces de restablecimiento | Con la clave en el repo cualquiera **falsifica** sesiones o tokens |
+| `PAYMENT_API_KEY` del entorno, sin valor por defecto | La clave del proveedor nunca está en el código | **Filtración de secretos** por el repositorio o su historial |
+| `DEBUG = False` | Sin páginas de error con trazas | **Fuga de información**: código, rutas, variables y consultas SQL |
+| `ALLOWED_HOSTS` sin `*` | Solo responde a los dominios reales | **Host header injection** (enlaces de restablecimiento envenenados, caché) |
+| `SECURE_SSL_REDIRECT` | Toda petición `http://` se redirige a `https://` | **Espionaje / MITM** en redes abiertas |
+| `SECURE_PROXY_SSL_HEADER` | Confía en `X-Forwarded-Proto` del proxy que termina el TLS | Sin él Django cree que todo es HTTP y entra en **bucle de redirecciones** |
+| `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE` | Las cookies solo viajan cifradas | **Robo de cookies** (secuestro de sesión) si se cuela una petición HTTP |
+| `SECURE_HSTS_SECONDS` ≥ 1 año | El navegador recuerda usar solo HTTPS | **SSL stripping**: degradar la primera visita a HTTP |
+| `SECURE_CONTENT_TYPE_NOSNIFF` | `X-Content-Type-Options: nosniff` | **MIME sniffing**: que un archivo subido se interprete como script |

@@ -1,0 +1,7 @@
+$ env -u PAYMENT_API_KEY python manage.py shell -c "from shop.impl import load; load(\"keys\").payment_key()"
+    raise ImproperlyConfigured(
+django.core.exceptions.ImproperlyConfigured: Falta PAYMENT_API_KEY. Defínela en el entorno del servidor (o en tu .env local, que no se sube al repositorio) con la clave que te da el proveedor de pagos; el marcador CHANGE-ME no vale.
+
+$ DJANGO_ENV=production python manage.py check     # sin DJANGO_SECRET_KEY en el entorno
+    raise ImproperlyConfigured(
+django.core.exceptions.ImproperlyConfigured: DJANGO_SECRET_KEY debe venir del entorno, tener al menos 32 caracteres y no ser la de desarrollo.
