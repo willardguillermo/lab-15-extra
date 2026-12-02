@@ -1,0 +1,13 @@
+ANTES (shop/ai/orders.py tras el arreglo 13.6):
+items=[{'product': 25, 'quantity': 2.9}]            -> HTTP 201
+items=[{'quantity': 1}]                             -> HTTP 500
+items=[{'product': 25, 'quantity': 'dos'}]          -> HTTP 500
+items=[{'product': 25, 'quantity': 25}]             -> HTTP 201
+items=['texto']                                     -> HTTP 500
+
+DESPUÉS (arreglo 13.7, validación de ítems):
+items=[{'product': 25, 'quantity': 2.9}]            -> HTTP 400
+items=[{'quantity': 1}]                             -> HTTP 400
+items=[{'product': 25, 'quantity': 'dos'}]          -> HTTP 400
+items=[{'product': 25, 'quantity': 25}]             -> HTTP 400
+items=['texto']                                     -> HTTP 400
