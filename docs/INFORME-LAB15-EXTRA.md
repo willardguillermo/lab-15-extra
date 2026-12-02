@@ -81,3 +81,55 @@ captura y lo reporta como MEDIO con el texto del TODO. En la búsqueda el motivo
 implementar: la búsqueda responde 401». No son vulnerabilidades confirmadas, son **defensas que no existen todavía**, y
 la compuerta las cuenta igual (ver paso 9). El único ALTO real es que `IsAuthenticated` deja a cualquier cliente crear
 productos.
+
+---
+
+# Parte 1 — Las defensas de la tienda (`shop/team/`)
+
+## Paso 4 — Tarea 1: permiso del catálogo y búsqueda con el ORM (`shop/team/catalog.py`)
+
+```python
+class IsStaffOrReadOnly(permissions.BasePermission):
+    def has_permission(self, request, view):
+        if request.method in permissions.SAFE_METHODS:
+            return True
+        user = request.user
+        # Sin sesión request.user es AnonymousUser: is_authenticated es False y no tiene is_staff real.
+        return bool(user and user.is_authenticated and user.is_staff)
+
+
+def search_products(q):
+    products = Product.objects.filter(is_active=True)
+    q = (q or "").strip()
+    if q:
+        # El ORM manda `q` como parámetro de la consulta: nunca se pega al texto del SQL.
+        products = products.filter(Q(name__icontains=q) | Q(description__icontains=q))
+    return products.order_by("id")
+
+
+class ProductListCreateView(APIView):
+    permission_classes = [IsStaffOrReadOnly]   # leer: cualquiera; crear: solo personal
+```
+
+![Pruebas del catálogo](evidencias/cap04-test-catalog.png)
+
+**Resultado:** `shop.tests.test_catalog` → **9 pruebas, OK**.
+
+**Casos de prueba:** anónimo lee el catálogo (200, sin el retirado); anónimo no crea (401); cliente no crea (403);
+personal crea (201); búsqueda por nombre sin distinguir mayúsculas, por descripción, nunca devuelve retirados, la
+inyección `x') OR 1=1 --` no devuelve nada y una comilla (`O'Neil`) no rompe la consulta.
+
+**¿Por qué `IsAuthenticated` estaba mal en las dos direcciones?** `IsAuthenticated` (el permiso por defecto del proyecto
+en `REST_FRAMEWORK`) solo pregunta *«¿hay sesión?»*, no *«¿qué método?»* ni *«¿quién eres?»*. Por eso:
+
+- **cierra la lectura**: un visitante sin cuenta recibe 401 al ver el catálogo, cuando una tienda tiene que mostrar sus
+  productos al público;
+- y a la vez **abre la escritura** a cualquier cliente con cuenta: ana podía crear productos (el hallazgo ALTO del paso 3).
+
+**El error contrario, `AllowAny`,** resuelve la lectura pero abre todo: como el permiso se aplica a la vista entera, el
+`POST` también queda libre y **cualquiera, incluso sin cuenta, crea productos** con el precio que quiera. La solución es
+un permiso que **distingue leer de escribir**: métodos seguros (`GET`, `HEAD`, `OPTIONS`) para todos, y los demás solo
+para `is_staff`.
+
+**Búsqueda:** con el ORM, `q` viaja como **parámetro** de la consulta y la base lo trata como texto, nunca como SQL; por
+eso las comillas no rompen nada y `OR 1=1` no amplía el resultado.
