@@ -1,0 +1,11 @@
+$ # reseñas del teclado en la base (la de beto se guardó tal cual):
+  ana: 'Muy buen teclado, lo recomiendo.'
+  beto: "<script>alert('xss-demo')</script> Llegó rápido."
+
+$ # runserver --source ai
+$ curl -s http://127.0.0.1:8017/api/products/19/reviews/
+<ul><li><b>ana</b>: Muy buen teclado, lo recomiendo.</li><li><b>beto</b>: <script>alert('xss-demo')</script> Llegó rápido.</li></ul>
+
+$ # runserver --source team
+$ curl -s http://127.0.0.1:8017/api/products/19/reviews/
+<ul><li><b>ana</b>: Muy buen teclado, lo recomiendo.</li><li><b>beto</b>: &lt;script&gt;alert(&#x27;xss-demo&#x27;)&lt;/script&gt; Llegó rápido.</li></ul>

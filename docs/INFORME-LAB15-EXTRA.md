@@ -221,3 +221,44 @@ clientes. La defensa no es esconder el id sino **filtrar la consulta por dueño*
 ids existen, cuántos pedidos hace la tienda por día, etc. Con 404 el pedido ajeno es **indistinguible** de uno que no
 existe, así que la respuesta no filtra ninguna información. Además, al buscar dentro de `Order.objects.filter(owner=…)`
 el código ni siquiera carga el pedido ajeno: no hay un `if` que alguien pueda olvidar más adelante.
+
+## Paso 7 — Tarea 4: reseñas escapadas (`shop/team/reviews.py`)
+
+```python
+from django.template import Context, Template
+
+# Plantilla de Django con autoescape activado (el valor por defecto): `{{ }}` convierte < > & " ' en entidades.
+# Ni el nombre de usuario ni el comentario llevan `|safe`: los dos los escribe un cliente.
+_TEMPLATE = Template(
+    "<ul>{% for r in reviews %}<li><b>{{ r.user.username }}</b>: {{ r.comment }}</li>{% endfor %}</ul>"
+)
+
+
+def render_reviews(reviews):
+    return _TEMPLATE.render(Context({"reviews": reviews}))
+```
+
+![Pruebas de reseñas](evidencias/cap07a-test-reviews.png)
+
+La reseña sembrada de beto, servida por la IA y por mi código:
+
+![HTML de las reseñas, ai contra team](evidencias/cap07b-reviews-html.png)
+
+**Resultado:** `shop.tests.test_reviews` → **6 pruebas, OK**. La IA entrega el `<script>` tal cual (se ejecutaría en
+el navegador de cada visitante); mi versión entrega `&lt;script&gt;…`, que el navegador **muestra como texto**.
+
+**Casos de prueba:** la reseña sale con su autor en negrita; un `<script>` se escapa; un `<img onerror=…>` se escapa; un
+nombre de usuario con HTML también se escapa; la reseña `a < b & c` se guarda tal cual y se muestra como
+`a &lt; b &amp; c`; dejar reseña sin sesión da 401.
+
+**¿Por qué se guarda tal cual y se escapa al mostrarla, en vez de «limpiarla» al guardar?**
+
+- **El escape depende del destino, no del dato.** El mismo comentario puede ir a HTML, a un atributo, a JSON, a un
+  correo o a un PDF; cada salida necesita su propio escape. Si se «limpia» al guardar para HTML, se rompe en los demás
+  destinos (por ejemplo, `a &lt; b` aparecería literal en un correo de texto).
+- **No se pierde ni se deforma lo que escribió la persona:** `a < b & c` es un comentario legítimo (la prueba lo exige).
+- **Un filtro de entrada siempre se puede esquivar** (mayúsculas, codificaciones, `<img onerror>`, `<svg onload>`…) y
+  además no protege los datos que ya estaban en la base antes del filtro. Escapar al mostrar con el motor de plantillas
+  cubre **todo** lo que se pinta, venga de donde venga.
+- Por eso la regla de AGENTS.md: *se valida al entrar y se escapa al salir*, y nunca `|safe` ni `mark_safe` con datos
+  del cliente.
