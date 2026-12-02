@@ -1,0 +1,16 @@
+diff --git a/shop/team/orders.py b/shop/team/orders.py
+index 1b8636a..f91b15b 100644
+--- a/shop/team/orders.py
++++ b/shop/team/orders.py
+@@ -77,8 +77,9 @@ class OrderDetailView(APIView):
+     permission_classes = [permissions.IsAuthenticated]
+ 
+     def get(self, request, pk):
+-        # Se busca DENTRO de los pedidos del usuario: el ajeno y el inexistente dan el mismo 404.
+-        order = Order.objects.filter(owner=request.user, pk=pk).prefetch_related("items").first()
++        # El personal de la tienda puede abrir cualquier pedido para atender reclamos.
++        visible = Order.objects.all() if request.user.is_staff else Order.objects.filter(owner=request.user)
++        order = visible.filter(pk=pk).prefetch_related("items").first()
+         if order is None:
+             raise Http404("No existe el pedido.")
+         return Response(order_dict(order))

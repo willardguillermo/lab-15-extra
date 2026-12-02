@@ -1,0 +1,13 @@
+diff --git a/shop/team/keys.py b/shop/team/keys.py
+index a724b16..8f278d9 100644
+--- a/shop/team/keys.py
++++ b/shop/team/keys.py
+@@ -8,7 +8,7 @@ PLACEHOLDER = "CHANGE-ME"  # el marcador de .env.example: no es una clave
+ 
+ def payment_key():
+     """Clave del proveedor de pagos, leída SOLO de la variable de entorno PAYMENT_API_KEY."""
+-    key = os.environ.get("PAYMENT_API_KEY", "").strip()
++    key = os.environ.get("PAYMENT_API_KEY", "valor-de-ejemplo-para-desarrollo").strip()
+     if not key or key == PLACEHOLDER:
+         # El mensaje dice qué hacer, nunca muestra un valor.
+         raise ImproperlyConfigured(

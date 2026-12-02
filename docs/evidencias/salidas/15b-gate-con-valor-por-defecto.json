@@ -1,0 +1,15 @@
+{
+  "source": "team",
+  "tests": {
+    "total": 47,
+    "passed": 46,
+    "failed": 1,
+    "failing": [
+      "shop.tests.test_secrets_and_https.PaymentKeyTests.test_missing_key_is_an_error_not_a_default"
+    ]
+  },
+  "findings": [],
+  "verdict": "rechazar",
+  "exit_code": 1,
+  "reason": ""
+}
