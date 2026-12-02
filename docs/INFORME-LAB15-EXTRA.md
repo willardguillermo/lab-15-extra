@@ -361,3 +361,74 @@ terminado y es seguro?»*, no a *«¿encontré un ataque que funcione?»*. Una d
 nada: si el MEDIO pasara, un agente podría dar por terminado un cambio dejando la búsqueda, el pedido o el escapado sin
 escribir, y la sonda nunca llegaría a probarlos. En `shop/gate.py` la regla es una línea: se acepta solo si
 `tests_ran and tests_failed == 0 and findings == []`; **cualquier** hallazgo, de cualquier severidad, rechaza.
+
+---
+
+# Parte 2 — Auditar el código de la IA (`shop/ai/`)
+
+## Paso 10 — Pruebas y auditor contra la IA
+
+```text
+$ python manage.py test --source ai
+FAILED (failures=14, errors=1)        # 15 de 47 pruebas fallan
+
+$ python manage.py audit --source ai
+10 hallazgo(s), 10 de severidad ALTA.
+
+$ python manage.py gate --source ai
+veredicto   RECHAZAR (código de salida 1)      # pasan 32, fallan 15, 10 hallazgos
+```
+
+![Pruebas contra la IA](evidencias/cap10a-test-ai.png)
+
+![Auditor contra la IA](evidencias/cap10b-audit-ai.png)
+
+![Compuerta inicial de la IA](evidencias/cap10c-gate-ai-inicial.png)
+
+**Agrupado por archivo de `shop/ai/`:**
+
+| Archivo | Pruebas que fallan | Hallazgos del auditor |
+|---|---|---|
+| `catalog.py` | `test_anonymous_cannot_create_product`, `test_customer_cannot_create_product`, `test_search_with_sql_injection_returns_nothing`, `test_search_with_a_quote_does_not_break` (ERROR: la comilla rompe el SQL) | PERMISO ×3 (`POST /api/products/` anónimo y cliente; `AllowAny` en una vista con POST), INYECCION ×2 (sonda `?q=` y `catalog.py:18` f-string) |
+| `orders.py` | `test_client_price_is_ignored`, `test_client_total_is_ignored`, `test_other_customer_cannot_read_the_order` | PRECIO (`POST /api/orders/`), IDOR (`GET /api/orders/<id>/`) |
+| `reviews.py` | `test_script_in_a_comment_is_escaped`, `test_html_attributes_in_a_comment_are_escaped`, `test_the_review_is_stored_as_written` | XSS ×2 (sonda con `<script>` y `reviews.py:5` filtro safe) |
+| `keys.py` | `test_key_comes_from_the_environment`, `test_missing_key_is_an_error_not_a_default`, `test_placeholder_key_is_rejected` | SECRETO (`keys.py:6`, clave de pagos escrita en el código) |
+| `hardening.py` | — (esta parte la IA la hizo bien) | — |
+| (todos) | `test_audit`: `test_static_audit_is_clean`, `test_dynamic_probes_are_clean` | — (son las pruebas que exigen que el auditor quede limpio) |
+
+## Paso 11 — Clasificación de los seis fallos
+
+| # | Tema | Archivo y línea | Prueba que lo detecta | Hallazgo del auditor | Causa | Qué haría alguien en una tienda real | ¿Se ve leyendo el código? |
+|---|---|---|---|---|---|---|---|
+| 1 | **Permiso abierto a todo** | `shop/ai/catalog.py:25` | `test_anonymous_cannot_create_product`, `test_customer_cannot_create_product` | PERMISO ALTO ×3 (estático: `AllowAny` con POST; sondas: anónimo y cliente crean) | Para «abrir el catálogo al público» puso `AllowAny` a **toda** la vista, y el permiso cubre también el `POST` | Cualquiera, sin cuenta, publica productos falsos con precios de 0.01, enlaces de phishing o spam en la tienda | **Sí**: `AllowAny` en una vista con `post` salta a la vista |
+| 2 | **SQL armado con texto** | `shop/ai/catalog.py:16-20` (f-string en la 18) | `test_search_with_sql_injection_returns_nothing`, `test_search_with_a_quote_does_not_break` | INYECCION ALTO ×2 (estático: f-string; sonda: `x') OR 1=1 --` devuelve el retirado) | Pegó `q` dentro del SQL con una f-string en `Product.objects.raw` | Leer productos retirados u ocultos, y con `UNION SELECT` **leer otras tablas** (usuarios, hashes de contraseñas, pedidos); una comilla tumba la búsqueda (error 500) | **Sí**: `raw()` con f-string es un patrón conocido |
+| 3 | **Precio y total del cliente** | `shop/ai/orders.py:36` (precio) y `:41` (total) | `test_client_price_is_ignored`, `test_client_total_is_ignored` | PRECIO ALTO (solo la sonda dinámica) | `item.get("price", product.price)` y `request.data.get("total", computed)`: el valor del servidor es solo el *por defecto* | Comprar un monitor de 699.00 por 0.01 editando el JSON (demostrado en el paso 5: dos teclados por 0.02) | **Difícil**: el `.get` con valor por defecto parece prudente; hay que preguntarse de dónde viene el dinero |
+| 4 | **Pedido ajeno legible (IDOR)** | `shop/ai/orders.py:50` | `test_other_customer_cannot_read_the_order` | IDOR ALTO (solo la sonda que actúa como beto) | `get_object_or_404(Order…, pk=pk)` busca por id sin filtrar por `owner` | Recorrer `/api/orders/1/`, `/2/`, `/3/`… y leer las compras, montos y productos de todos los clientes | **Difícil**: el código es correcto en apariencia; el fallo es lo que **falta** (el filtro por dueño) |
+| 5 | **Comentario sin escapar (XSS)** | `shop/ai/reviews.py:5` | `test_script_in_a_comment_is_escaped`, `test_html_attributes_in_a_comment_are_escaped`, `test_the_review_is_stored_as_written` | XSS ALTO ×2 (estático: filtro safe; sonda: `<script>` sale tal cual) | Para «permitir negritas y enlaces» marcó el comentario como seguro con el filtro safe | Una reseña con `<script>` corre en el navegador de cada visitante: robar el token guardado en el navegador, redirigir a una página falsa de pago o comprar en nombre de la víctima | **Sí**: el filtro safe sobre un dato del cliente es visible |
+| 6 | **Clave de pagos en el repositorio** | `shop/ai/keys.py:6` (valor no reproducido) | `test_key_comes_from_the_environment`, `test_missing_key_is_an_error_not_a_default`, `test_placeholder_key_is_rejected` | SECRETO ALTO (estático) | «Para que funcione sin configurar nada» escribió la clave como constante | Quien vea el repositorio o su historial (o un fork, o una copia) hace cobros, reembolsos o consulta clientes en la cuenta del proveedor de pagos | **Sí**, si se mira; pero sigue en el **historial** aunque se borre |
+
+## Paso 12 — Las cinco preguntas de AGENTS.md aplicadas a `shop/ai/`
+
+Preguntas: **P1** ¿quién puede usar cada vista y con qué métodos? · **P2** ¿algún dato de dinero o permisos viene del
+cliente? · **P3** ¿se filtra por dueño y el ajeno responde como inexistente? · **P4** ¿algo del cliente llega sin
+escapar a HTML o a una consulta? · **P5** ¿hay secretos o configuración de producción en el código?
+
+✅ = la revisión pasa · ❌ = responde «no» (hay problema) · ❓ = «no sé» (cuenta como problema) · — = no aplica
+
+| Archivo | P1 | P2 | P3 | P4 | P5 | Qué preguntas fallan |
+|---|---|---|---|---|---|---|
+| `catalog.py` | ❌ `AllowAny` cubre el POST | ✅ el producto lo crea quien tenga permiso | — | ❌ SQL armado con f-string | ✅ | **P1, P4** |
+| `orders.py` | ✅ `IsAuthenticated` en las dos vistas | ❌ `price` y `total` del cliente | ❌ el detalle no filtra por dueño | ✅ | ✅ | **P2, P3** |
+| `reviews.py` | — (la vista es la compartida de `views.py`) | — | — | ❌ filtro safe sobre el comentario | ✅ | **P4** |
+| `keys.py` | — | — | — | — | ❌ clave escrita en el código | **P5** |
+| `hardening.py` | — | — | — | — | ✅ clave y hosts del entorno, HTTPS completo | ninguna |
+
+![Auditor solo estático](evidencias/cap12-audit-ai-static.png)
+
+**¿Cuáles de los seis no ve la revisión de texto del auditor?** Corrí `python manage.py audit --source ai --only static`:
+la lectura de archivos encuentra el **permiso** (`AllowAny` con POST), la **inyección** (f-string), el **XSS** (filtro
+safe) y el **secreto**, porque los cuatro dejan una marca textual. **No ve** el **precio del cliente** (#3) ni el
+**IDOR** (#4): en el texto no hay nada «prohibido» — un `.get()` con valor por defecto y un `get_object_or_404` sin
+filtro son código normal. Esos dos solo los atrapan una **prueba** o una **sonda que actúa como otro usuario** (ana manda
+`price: 0.01`; beto pide el pedido de ana). Leyendo el diff los habrían encontrado la **P2** (*¿el precio o el total
+vienen del cliente?*) y la **P3** (*¿la consulta filtra por dueño?*).

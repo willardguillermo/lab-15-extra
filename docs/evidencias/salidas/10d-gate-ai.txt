@@ -1,0 +1,25 @@
+
+Compuerta: código de ai
+  pruebas     pasan  32   fallan  15
+              test_audit.AuditOfActiveSourceTests.test_dynamic_probes_are_clean
+              test_audit.AuditOfActiveSourceTests.test_static_audit_is_clean
+              test_catalog.CatalogPermissionsTests.test_anonymous_cannot_create_product
+              test_catalog.CatalogPermissionsTests.test_customer_cannot_create_product
+              test_catalog.CatalogSearchTests.test_search_with_a_quote_does_not_break
+              test_catalog.CatalogSearchTests.test_search_with_sql_injection_returns_nothing
+              test_orders.OrderCreateTests.test_client_price_is_ignored
+              test_orders.OrderCreateTests.test_client_total_is_ignored
+              … y 7 más
+  auditor     10 hallazgo(s), 10 de severidad ALTA
+              [ALTO ] IDOR       GET /api/orders/<id>/
+              [ALTO ] INYECCION  GET /api/products/?q=
+              [ALTO ] INYECCION  shop/ai/catalog.py:18
+              [ALTO ] PERMISO    POST /api/products/
+              [ALTO ] PERMISO    POST /api/products/
+              [ALTO ] PERMISO    api/products/
+              [ALTO ] PRECIO     POST /api/orders/
+              [ALTO ] SECRETO    shop/ai/keys.py:6
+              [ALTO ] XSS        GET /api/products/<id>/reviews/
+              [ALTO ] XSS        shop/ai/reviews.py:5
+  veredicto   RECHAZAR (código de salida 1)
+exit=1

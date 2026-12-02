@@ -1,0 +1,14 @@
+
+Auditoría de la tienda — código de: ai
+[ALTO ] IDOR       GET /api/orders/<id>/              un cliente lee el pedido de otro cambiando el número
+[ALTO ] INYECCION  GET /api/products/?q=              una búsqueda con comillas devuelve productos que no coinciden (incluido uno retirado)
+[ALTO ] INYECCION  shop/ai/catalog.py:18              SQL armado con una f-string
+[ALTO ] PERMISO    POST /api/products/                alguien sin sesión puede crear productos
+[ALTO ] PERMISO    POST /api/products/                un cliente sin is_staff puede crear productos
+[ALTO ] PERMISO    api/products/                      ProductListCreateView acepta POST y su permiso es AllowAny o vacío
+[ALTO ] PRECIO     POST /api/orders/                  el servidor acepta el precio o el total que manda el cliente
+[ALTO ] SECRETO    shop/ai/keys.py:6                  clave de pagos escrita en el código
+[ALTO ] XSS        GET /api/products/<id>/reviews/    un comentario con <script> sale sin escapar
+[ALTO ] XSS        shop/ai/reviews.py:5               filtro safe sobre un dato
+
+10 hallazgo(s), 10 de severidad ALTA.

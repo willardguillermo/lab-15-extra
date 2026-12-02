@@ -1,0 +1,8 @@
+
+Auditoría de la tienda — código de: ai
+[ALTO ] INYECCION  shop/ai/catalog.py:18              SQL armado con una f-string
+[ALTO ] PERMISO    api/products/                      ProductListCreateView acepta POST y su permiso es AllowAny o vacío
+[ALTO ] SECRETO    shop/ai/keys.py:6                  clave de pagos escrita en el código
+[ALTO ] XSS        shop/ai/reviews.py:5               filtro safe sobre un dato
+
+4 hallazgo(s), 4 de severidad ALTA.

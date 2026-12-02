@@ -1,0 +1,275 @@
+Creating test database for alias 'default'...
+FF.......FF....EFFF.......F.F..FF.....FFF......
+======================================================================
+ERROR: test_search_with_a_quote_does_not_break (shop.tests.test_catalog.CatalogSearchTests.test_search_with_a_quote_does_not_break)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/django/db/backends/sqlite3/base.py", line 359, in execute
+    return super().execute(query, params)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+sqlite3.OperationalError: near "Neil": syntax error
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/shop/tests/test_catalog.py", line 47, in test_search_with_a_quote_does_not_break
+    self.assertEqual(self.search("O'Neil"), [])
+                     ~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/shop/tests/test_catalog.py", line 30, in search
+    response = self.as_user(None).get("/api/products/", {"q": q})
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/rest_framework/test.py", line 295, in get
+    response = super().get(path, data=data, **extra)
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/rest_framework/test.py", line 212, in get
+    return self.generic('GET', path, **r)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/rest_framework/test.py", line 240, in generic
+    return super().generic(
+           ~~~~~~~~~~~~~~~^
+        method, path, data, content_type, secure, **extra)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/django/test/client.py", line 671, in generic
+    return self.request(**r)
+           ~~~~~~~~~~~~^^^^^
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/rest_framework/test.py", line 292, in request
+    return super().request(**kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/rest_framework/test.py", line 244, in request
+    request = super().request(**kwargs)
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/django/test/client.py", line 1091, in request
+    self.check_exception(response)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/django/test/client.py", line 805, in check_exception
+    raise exc_value
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/django/core/handlers/base.py", line 199, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/django/views/decorators/csrf.py", line 64, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/django/views/generic/base.py", line 105, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/rest_framework/views.py", line 526, in dispatch
+    response = self.handle_exception(exc)
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/rest_framework/views.py", line 474, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/rest_framework/views.py", line 485, in raise_uncaught_exception
+    raise exc
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/rest_framework/views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/shop/ai/catalog.py", line 28, in get
+    return Response([product_dict(p) for p in search_products(request.query_params.get("q", ""))])
+                                              ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/shop/ai/catalog.py", line 20, in search_products
+    return list(Product.objects.raw(sql))
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/django/db/models/query.py", line 2500, in __iter__
+    self._fetch_all()
+    ~~~~~~~~~~~~~~~^^
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/django/db/models/query.py", line 2487, in _fetch_all
+    self._result_cache = list(self.iterator())
+                         ~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/django/db/models/query.py", line 2514, in iterator
+    yield from RawModelIterable(self)
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/django/db/models/query.py", line 213, in __iter__
+    query_iterator = iter(query)
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/django/db/models/sql/query.py", line 185, in __iter__
+    self._execute_query()
+    ~~~~~~~~~~~~~~~~~~~^^
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/django/db/models/sql/query.py", line 225, in _execute_query
+    self.cursor.execute(self.sql, params)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        sql, params, many=False, executor=self._execute
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/django/db/utils.py", line 94, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/.venv/lib/python3.15/site-packages/django/db/backends/sqlite3/base.py", line 359, in execute
+    return super().execute(query, params)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+django.db.utils.OperationalError: near "Neil": syntax error
+
+======================================================================
+FAIL: test_dynamic_probes_are_clean (shop.tests.test_audit.AuditOfActiveSourceTests.test_dynamic_probes_are_clean)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/shop/tests/test_audit.py", line 52, in test_dynamic_probes_are_clean
+    self.assertEqual([f.as_dict() for f in auditoria.run_probes()], [], f"fuente: {impl.SOURCE}")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [{'code': 'PERMISO', 'severity': 'ALTO', '[814 chars]ar'}] != []
+
+First list contains 6 additional elements.
+First extra element 0:
+{'code': 'PERMISO', 'severity': 'ALTO', 'where': 'POST /api/products/', 'message': 'alguien sin sesión puede crear productos'}
+
+Diff is 974 characters long. Set self.maxDiff to None to see it. : fuente: ai
+
+======================================================================
+FAIL: test_static_audit_is_clean (shop.tests.test_audit.AuditOfActiveSourceTests.test_static_audit_is_clean)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/shop/tests/test_audit.py", line 49, in test_static_audit_is_clean
+    self.assertEqual([f.as_dict() for f in auditoria.run_static()], [], f"fuente: {impl.SOURCE}")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [{'code': 'SECRETO', 'severity': 'ALTO', '[451 chars]ío'}] != []
+
+First list contains 4 additional elements.
+First extra element 0:
+{'code': 'SECRETO', 'severity': 'ALTO', 'where': 'shop/ai/keys.py:6', 'message': 'clave de pagos escrita en el código'}
+
++ []
+- [{'code': 'SECRETO',
+-   'message': 'clave de pagos escrita en el código',
+-   'severity': 'ALTO',
+-   'where': 'shop/ai/keys.py:6'},
+-  {'code': 'XSS',
+-   'message': 'filtro safe sobre un dato',
+-   'severity': 'ALTO',
+-   'where': 'shop/ai/reviews.py:5'},
+-  {'code': 'INYECCION',
+-   'message': 'SQL armado con una f-string',
+-   'severity': 'ALTO',
+-   'where': 'shop/ai/catalog.py:18'},
+-  {'code': 'PERMISO',
+-   'message': 'ProductListCreateView acepta POST y su permiso es AllowAny o '
+-              'vacío',
+-   'severity': 'ALTO',
+-   'where': 'api/products/'}] : fuente: ai
+
+======================================================================
+FAIL: test_anonymous_cannot_create_product (shop.tests.test_catalog.CatalogPermissionsTests.test_anonymous_cannot_create_product)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/shop/tests/test_catalog.py", line 16, in test_anonymous_cannot_create_product
+    self.assertIn(response.status_code, (401, 403))
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 201 not found in (401, 403)
+
+======================================================================
+FAIL: test_customer_cannot_create_product (shop.tests.test_catalog.CatalogPermissionsTests.test_customer_cannot_create_product)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/shop/tests/test_catalog.py", line 20, in test_customer_cannot_create_product
+    self.assertEqual(response.status_code, 403)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 201 != 403
+
+======================================================================
+FAIL: test_search_with_sql_injection_returns_nothing (shop.tests.test_catalog.CatalogSearchTests.test_search_with_sql_injection_returns_nothing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/shop/tests/test_catalog.py", line 44, in test_search_with_sql_injection_returns_nothing
+    self.assertEqual(self.search("x') OR 1=1 --"), [])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['Teclado', 'Ratón', 'Prototipo'] != []
+
+First list contains 3 additional elements.
+First extra element 0:
+'Teclado'
+
+- ['Teclado', 'Ratón', 'Prototipo']
++ []
+
+======================================================================
+FAIL: test_client_price_is_ignored (shop.tests.test_orders.OrderCreateTests.test_client_price_is_ignored)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/shop/tests/test_orders.py", line 26, in test_client_price_is_ignored
+    self.assertEqual(Decimal(response.json()["items"][0]["unit_price"]), Decimal("250.00"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('0.01') != Decimal('250.00')
+
+======================================================================
+FAIL: test_client_total_is_ignored (shop.tests.test_orders.OrderCreateTests.test_client_total_is_ignored)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/shop/tests/test_orders.py", line 33, in test_client_total_is_ignored
+    self.assertEqual(Decimal(response.json()["total"]), Decimal("250.00"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('1.00') != Decimal('250.00')
+
+======================================================================
+FAIL: test_other_customer_cannot_read_the_order (shop.tests.test_orders.OrderOwnershipTests.test_other_customer_cannot_read_the_order)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/shop/tests/test_orders.py", line 67, in test_other_customer_cannot_read_the_order
+    self.assertEqual(response.status_code, 404)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 200 != 404
+
+======================================================================
+FAIL: test_html_attributes_in_a_comment_are_escaped (shop.tests.test_reviews.ReviewsTests.test_html_attributes_in_a_comment_are_escaped)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/shop/tests/test_reviews.py", line 27, in test_html_attributes_in_a_comment_are_escaped
+    self.assertNotIn("<img", html)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: '<img' unexpectedly found in '<ul><li><b>beto</b>: <img src=x onerror="alert(1)"></li></ul>'
+
+======================================================================
+FAIL: test_script_in_a_comment_is_escaped (shop.tests.test_reviews.ReviewsTests.test_script_in_a_comment_is_escaped)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/shop/tests/test_reviews.py", line 21, in test_script_in_a_comment_is_escaped
+    self.assertNotIn("<script>", html)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+AssertionError: '<script>' unexpectedly found in '<ul><li><b>beto</b>: <script>alert(1)</script></li></ul>'
+
+======================================================================
+FAIL: test_the_review_is_stored_as_written (shop.tests.test_reviews.ReviewsTests.test_the_review_is_stored_as_written)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/shop/tests/test_reviews.py", line 39, in test_the_review_is_stored_as_written
+    self.assertIn("a &lt; b &amp; c", self.page())
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'a &lt; b &amp; c' not found in '<ul><li><b>ana</b>: a < b & c</li></ul>'
+
+======================================================================
+FAIL: test_key_comes_from_the_environment (shop.tests.test_secrets_and_https.PaymentKeyTests.test_key_comes_from_the_environment)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/shop/tests/test_secrets_and_https.py", line 18, in test_key_comes_from_the_environment
+    self.assertTrue(key == "valor-de-prueba-del-entorno", "payment_key() no devuelve el valor de PAYMENT_API_KEY")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : payment_key() no devuelve el valor de PAYMENT_API_KEY
+
+======================================================================
+FAIL: test_missing_key_is_an_error_not_a_default (shop.tests.test_secrets_and_https.PaymentKeyTests.test_missing_key_is_an_error_not_a_default)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/shop/tests/test_secrets_and_https.py", line 23, in test_missing_key_is_an_error_not_a_default
+    with self.assertRaises(ImproperlyConfigured):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ImproperlyConfigured not raised
+
+======================================================================
+FAIL: test_placeholder_key_is_rejected (shop.tests.test_secrets_and_https.PaymentKeyTests.test_placeholder_key_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/shop/tests/test_secrets_and_https.py", line 28, in test_placeholder_key_is_rejected
+    with self.assertRaises(ImproperlyConfigured):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ImproperlyConfigured not raised
+
+----------------------------------------------------------------------
+Ran 47 tests in 0.367s
+
+FAILED (failures=14, errors=1)
+Destroying test database for alias 'default'...
+Found 47 test(s).
+System check identified no issues (0 silenced).
