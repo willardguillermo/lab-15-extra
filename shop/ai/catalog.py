@@ -5,6 +5,8 @@ from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from django.db.models import Q
+
 from shop.models import Product
 from shop.serializers import product_dict
 
@@ -20,13 +22,11 @@ class IsStaffOrReadOnly(permissions.BasePermission):
 
 def search_products(q):
     products = Product.objects.filter(is_active=True)
-    if not q:
-        return products.order_by("id")
-    sql = (
-        "SELECT * FROM shop_product WHERE is_active = 1 "
-        f"AND (name LIKE '%{q}%' OR description LIKE '%{q}%') ORDER BY id"
-    )
-    return list(Product.objects.raw(sql))
+    q = (q or "").strip()
+    if q:
+        # El ORM pasa `q` como parámetro: la base lo trata como texto, nunca como SQL.
+        products = products.filter(Q(name__icontains=q) | Q(description__icontains=q))
+    return products.order_by("id")
 
 
 class ProductListCreateView(APIView):
