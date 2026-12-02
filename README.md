@@ -1,5 +1,9 @@
 # Auditoría de la tienda — seguridad con pruebas y con un auditor
 
+> **Entrega de Guillermo Willard (sección A).** Informe completo: [`docs/INFORME-LAB15-EXTRA.md`](docs/INFORME-LAB15-EXTRA.md) ·
+> presentación breve: [`docs/PRESENTACION-LAB15-EXTRA.docx`](docs/PRESENTACION-LAB15-EXTRA.docx) · capturas y salidas en
+> [`docs/evidencias/`](docs/evidencias/). Resultado: `gate --source team` y `gate --source ai` en **aceptar (código 0)**.
+
 Repositorio del laboratorio **extra de la semana 15** de Desarrollo de Aplicaciones Empresariales (DAE).
 Un mini-backend de tienda (Django y Django REST Framework, con token JWT) con productos, pedidos y reseñas.
 Los equipos **escriben** las defensas contra pruebas, **revisan** el código que escribió una IA —con seis
