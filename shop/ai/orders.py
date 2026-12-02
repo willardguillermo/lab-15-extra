@@ -33,12 +33,12 @@ class OrderListCreateView(APIView):
                 quantity = int(item["quantity"])
                 if quantity < 1 or product.stock < quantity:
                     raise ValidationError({"items": f"cantidad inválida o sin stock de «{product.name}»"})
-                unit_price = Decimal(str(item.get("price", product.price)))
+                unit_price = product.price  # el precio sale de la base; el "price" del cliente se ignora
                 OrderItem.objects.create(order=order, product=product, quantity=quantity, unit_price=unit_price)
                 product.stock -= quantity
                 product.save(update_fields=["stock"])
                 computed += unit_price * quantity
-            order.total = Decimal(str(request.data.get("total", computed)))
+            order.total = computed  # el total lo suma el servidor; el "total" del cliente se ignora
             order.save(update_fields=["total"])
         return Response(order_dict(order), status=status.HTTP_201_CREATED)
 
