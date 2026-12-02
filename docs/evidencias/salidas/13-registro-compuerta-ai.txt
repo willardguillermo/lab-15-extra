@@ -4,3 +4,4 @@
 3. precio y total (orders.py)      fallan  9/47  hallazgos  4  veredicto RECHAZAR (código 1)
 4. IDOR (orders.py)                fallan  8/47  hallazgos  3  veredicto RECHAZAR (código 1)
 5. XSS (reviews.py)                fallan  4/47  hallazgos  1  veredicto RECHAZAR (código 1)
+6. secreto (keys.py)               fallan  0/47  hallazgos  0  veredicto ACEPTAR (código 0)
