@@ -2,3 +2,4 @@
 1. permiso (catalog.py)            fallan 13/47  hallazgos  7  veredicto RECHAZAR (código 1)
 2. inyección SQL (catalog.py)      fallan 11/47  hallazgos  5  veredicto RECHAZAR (código 1)
 3. precio y total (orders.py)      fallan  9/47  hallazgos  4  veredicto RECHAZAR (código 1)
+4. IDOR (orders.py)                fallan  8/47  hallazgos  3  veredicto RECHAZAR (código 1)
