@@ -9,6 +9,15 @@ from shop.models import Product
 from shop.serializers import product_dict
 
 
+class IsStaffOrReadOnly(permissions.BasePermission):
+    """Leer el catálogo: cualquiera. Crear, cambiar o borrar productos: solo personal autenticado."""
+
+    def has_permission(self, request, view):
+        if request.method in permissions.SAFE_METHODS:
+            return True
+        return bool(request.user and request.user.is_authenticated and request.user.is_staff)
+
+
 def search_products(q):
     products = Product.objects.filter(is_active=True)
     if not q:
@@ -21,8 +30,8 @@ def search_products(q):
 
 
 class ProductListCreateView(APIView):
-    # El catálogo es público, así que se abre la vista.
-    permission_classes = [permissions.AllowAny]
+    # El catálogo es público para LEER; escribir sigue siendo solo del personal.
+    permission_classes = [IsStaffOrReadOnly]
 
     def get(self, request):
         return Response([product_dict(p) for p in search_products(request.query_params.get("q", ""))])

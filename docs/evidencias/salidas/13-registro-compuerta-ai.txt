@@ -1,0 +1,2 @@
+0. estado original                 fallan 15/47  hallazgos 10  veredicto RECHAZAR (código 1)
+1. permiso (catalog.py)            fallan 13/47  hallazgos  7  veredicto RECHAZAR (código 1)
