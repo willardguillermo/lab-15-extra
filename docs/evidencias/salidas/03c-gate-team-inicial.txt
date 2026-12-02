@@ -1,0 +1,21 @@
+
+Compuerta: código de team
+  pruebas     pasan  16   fallan  31
+              test_audit.AuditOfActiveSourceTests.test_dynamic_probes_are_clean
+              test_audit.AuditOfActiveSourceTests.test_static_audit_is_clean
+              test_catalog.CatalogPermissionsTests.test_anonymous_can_read_catalog
+              test_catalog.CatalogPermissionsTests.test_customer_cannot_create_product
+              test_catalog.CatalogSearchTests.test_search_finds_by_description
+              test_catalog.CatalogSearchTests.test_search_finds_by_name_ignoring_case
+              test_catalog.CatalogSearchTests.test_search_never_returns_retired_products
+              test_catalog.CatalogSearchTests.test_search_with_a_quote_does_not_break
+              … y 23 más
+  auditor     6 hallazgo(s), 1 de severidad ALTA
+              [ALTO ] PERMISO    POST /api/products/
+              [MEDIO] HTTPS      hardening.py
+              [MEDIO] IDOR       GET /api/orders/<id>/
+              [MEDIO] INYECCION  GET /api/products/?q=
+              [MEDIO] PRECIO     POST /api/orders/
+              [MEDIO] XSS        GET /api/products/<id>/reviews/
+  veredicto   RECHAZAR (código de salida 1)
+exit=1

@@ -1,0 +1,25 @@
+                     ~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/shop/tests/test_catalog.py", line 31, in search
+    self.assertEqual(response.status_code, 200)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 401 != 200
+
+======================================================================
+FAIL: test_search_with_sql_injection_returns_nothing (shop.tests.test_catalog.CatalogSearchTests.test_search_with_sql_injection_returns_nothing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/shop/tests/test_catalog.py", line 44, in test_search_with_sql_injection_returns_nothing
+    self.assertEqual(self.search("x') OR 1=1 --"), [])
+                     ~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/nissidev/Proyectos/lab15-empresariales-extra/shop/tests/test_catalog.py", line 31, in search
+    self.assertEqual(response.status_code, 200)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 401 != 200
+
+----------------------------------------------------------------------
+Ran 47 tests in 0.362s
+
+FAILED (failures=9, errors=32)
+Destroying test database for alias 'default'...
+Found 47 test(s).
+System check identified no issues (0 silenced).

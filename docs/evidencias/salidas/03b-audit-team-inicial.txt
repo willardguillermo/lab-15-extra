@@ -1,0 +1,10 @@
+
+Auditoría de la tienda — código de: team
+[ALTO ] PERMISO    POST /api/products/                un cliente sin is_staff puede crear productos
+[MEDIO] HTTPS      hardening.py                       production_settings sin implementar
+[MEDIO] IDOR       GET /api/orders/<id>/              sin implementar: TODO 3: el pedido solo lo ve su dueño
+[MEDIO] INYECCION  GET /api/products/?q=              sin implementar: la búsqueda responde 401
+[MEDIO] PRECIO     POST /api/orders/                  sin implementar: TODO 2: crear el pedido calculando el precio en el servidor
+[MEDIO] XSS        GET /api/products/<id>/reviews/    sin implementar: TODO 4: render_reviews
+
+6 hallazgo(s), 1 de severidad ALTA.
