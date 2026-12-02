@@ -34,7 +34,7 @@ test_other_customer_cannot_read_the_order (shop.tests.test_orders.OrderOwnership
 test_owner_reads_own_order (shop.tests.test_orders.OrderOwnershipTests.test_owner_reads_own_order) ... ok
 
 ----------------------------------------------------------------------
-Ran 11 tests in 0.030s
+Ran 11 tests in 0.014s
 
 OK
 Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...

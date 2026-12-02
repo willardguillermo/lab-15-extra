@@ -190,3 +190,34 @@ producto inexistente, producto retirado y un pedido con un ítem sin stock) que 
 con `curl` sin pasar por ninguna pantalla), así que se ignoran y se leen de la base. `transaction.atomic` más
 `ValidationError` garantizan que un fallo a mitad del pedido no deje un pedido a medias ni stock descontado;
 `select_for_update` bloquea la fila del producto para que dos compras simultáneas no vendan el mismo stock.
+
+## Paso 6 — Tarea 3: el pedido solo lo ve su dueño (`shop/team/orders.py`, `OrderDetailView`)
+
+```python
+class OrderDetailView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, pk):
+        # Se busca DENTRO de los pedidos del usuario: el ajeno y el inexistente dan el mismo 404.
+        order = Order.objects.filter(owner=request.user, pk=pk).prefetch_related("items").first()
+        if order is None:
+            raise Http404("No existe el pedido.")
+        return Response(order_dict(order))
+```
+
+![Pruebas de pedidos](evidencias/cap06-test-orders.png)
+
+**Resultado:** `shop.tests.test_orders` completo → **11 pruebas, OK**.
+
+**Casos de prueba:** el dueño lee su pedido (200); beto pide el pedido de ana (**404**); anónimo (401); pedido
+inexistente (404 para todos); la lista solo trae los pedidos propios.
+
+**¿Qué es un IDOR?** *Insecure Direct Object Reference*: la API expone el identificador de un objeto (`/api/orders/7/`)
+y lo entrega **sin comprobar que pertenece a quien lo pide**. La persona está autenticada, así que el permiso de la vista
+la deja pasar; basta con cambiar el número en la URL (6, 8, 9…) para leer los pedidos, direcciones o montos de otros
+clientes. La defensa no es esconder el id sino **filtrar la consulta por dueño** (`owner=request.user`).
+
+**¿Por qué 404 y no 403?** Un 403 dice *«este pedido existe, pero no es tuyo»*: con eso un atacante puede enumerar qué
+ids existen, cuántos pedidos hace la tienda por día, etc. Con 404 el pedido ajeno es **indistinguible** de uno que no
+existe, así que la respuesta no filtra ninguna información. Además, al buscar dentro de `Order.objects.filter(owner=…)`
+el código ni siquiera carga el pedido ajeno: no hay un `if` que alguien pueda olvidar más adelante.

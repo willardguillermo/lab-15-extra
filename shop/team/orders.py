@@ -2,6 +2,7 @@
 from decimal import Decimal
 
 from django.db import transaction
+from django.http import Http404
 from rest_framework import permissions, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
@@ -76,6 +77,8 @@ class OrderDetailView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request, pk):
-        """TODO 3: devolver order_dict del pedido `pk` SOLO si es de request.user. Si el pedido es
-        de otra persona, la respuesta debe ser la misma que si no existiera (404)."""
-        raise NotImplementedError("TODO 3: el pedido solo lo ve su dueño")
+        # Se busca DENTRO de los pedidos del usuario: el ajeno y el inexistente dan el mismo 404.
+        order = Order.objects.filter(owner=request.user, pk=pk).prefetch_related("items").first()
+        if order is None:
+            raise Http404("No existe el pedido.")
+        return Response(order_dict(order))
