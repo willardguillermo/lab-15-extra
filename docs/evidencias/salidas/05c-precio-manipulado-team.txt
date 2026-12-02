@@ -1,0 +1,15 @@
+$ curl -s http://127.0.0.1:8016/api/products/   ->  id 13 = "Teclado mecánico" 249.90, id 14 = "Ratón inalámbrico" 89.50 (stock 30)
+$ curl -s -X POST http://127.0.0.1:8016/api/orders/ -H "Authorization: Bearer <token de ana>" -H "Content-Type: application/json" \
+    -d '{"items":[{"product":13,"quantity":2,"price":"0.01"}],"total":"0.02"}'
+{"id":5,"total":"499.80","items":[{"product":13,"quantity":2,"unit_price":"249.90"}]}
+HTTP 201
+
+$ # un ítem válido y luego uno sin stock suficiente (20 + 20 ratones, solo hay 30):
+$ curl ... -d '{"items":[{"product":13,"quantity":1},{"product":14,"quantity":20},{"product":14,"quantity":20}]}'
+{"items":"no hay stock suficiente de «Ratón inalámbrico»"}
+HTTP 400
+
+$ python manage.py shell -c "...estado en la base..."
+Pedidos de ana: 2 (1 del seed + el válido; el rechazado no dejó nada)
+Stock teclado: 10 (12 - 2)  |  stock ratón: 30 (sin cambios)
+Tienda cargada: 3 usuarios, 6 productos (1 retirado), 2 reseñas y 1 pedido de ana.

@@ -133,3 +133,60 @@ para `is_staff`.
 
 **Búsqueda:** con el ORM, `q` viaja como **parámetro** de la consulta y la base lo trata como texto, nunca como SQL; por
 eso las comillas no rompen nada y `OR 1=1` no amplía el resultado.
+
+## Paso 5 — Tarea 2: el servidor calcula el precio (`shop/team/orders.py`, `post`)
+
+### Antes de escribirlo: la versión de la IA acepta el precio del cliente
+
+Con `python manage.py runserver --source ai`, leí el id del teclado en `GET /api/products/`, pedí un token de ana con
+`POST /api/token/` (usuario y clave ficticia de `shop/seed_data.py`) y envié con `curl` y `Authorization: Bearer` un
+`POST /api/orders/` con **dos teclados**, `"price": "0.01"` en el ítem y `"total": "0.02"` en el cuerpo:
+
+![Pedido manipulado contra la IA](evidencias/cap05a-precio-manipulado-ai.png)
+
+**Qué guardó el servidor de la IA:** respondió **201** y guardó `unit_price = 0.01` y `total = 0.02` por dos teclados
+de 249.90 (lo correcto eran **499.80**), y encima **descontó 2 unidades del stock**. Es decir: una persona se lleva
+mercadería casi gratis con solo editar el JSON. Al terminar volví a cargar los datos con `python manage.py seed_shop`.
+
+### Mi versión
+
+```python
+def post(self, request):
+    # Del cliente solo se toma el id y la cantidad; "price" y "total" se ignoran a propósito.
+    items = _clean_items(request.data.get("items"))      # lista no vacía, enteros, cantidad 1..20 → si no, 400
+    with transaction.atomic():  # si un ítem falla, la excepción deshace TODO (pedido, ítems y stock)
+        order = Order.objects.create(owner=request.user)
+        total = Decimal("0")
+        for product_id, quantity in items:
+            product = Product.objects.select_for_update().filter(pk=product_id, is_active=True).first()
+            if product is None:
+                raise ValidationError({"items": f"el producto {product_id} no existe o no está a la venta"})
+            if product.stock < quantity:
+                raise ValidationError({"items": f"no hay stock suficiente de «{product.name}»"})
+            unit_price = product.price  # el precio lo decide el servidor
+            OrderItem.objects.create(order=order, product=product, quantity=quantity, unit_price=unit_price)
+            product.stock -= quantity
+            product.save(update_fields=["stock"])
+            total += unit_price * quantity
+        order.total = total
+        order.save(update_fields=["total"])
+    return Response(order_dict(order), status=status.HTTP_201_CREATED)
+```
+
+La misma petición manipulada contra mi código (`runserver --source team`) y un pedido con un ítem sin stock:
+
+![Pedido manipulado contra team](evidencias/cap05c-precio-manipulado-team.png)
+
+![Pruebas de creación de pedidos](evidencias/cap05b-test-orders-creacion.png)
+
+**Resultado:** `OrderCreateTests` → **6 pruebas, OK**. El total sale **499.80** aunque el cliente mande 0.02, y el
+pedido que falla en el tercer ítem responde 400 sin dejar pedido ni descontar stock.
+
+**Casos de prueba:** pedir sin sesión (401); total calculado en el servidor (590.00); precio del cliente ignorado; total
+del cliente ignorado; el stock se descuenta; y siete cuerpos inválidos (lista vacía, texto, cantidad 0, cantidad 99,
+producto inexistente, producto retirado y un pedido con un ítem sin stock) que responden 400 **sin guardar nada**.
+
+**Por qué así:** el precio y el total deciden **dinero**, y el cliente controla todo lo que manda (puede editar el JSON
+con `curl` sin pasar por ninguna pantalla), así que se ignoran y se leen de la base. `transaction.atomic` más
+`ValidationError` garantizan que un fallo a mitad del pedido no deje un pedido a medias ni stock descontado;
+`select_for_update` bloquea la fila del producto para que dos compras simultáneas no vendan el mismo stock.

@@ -1,0 +1,14 @@
+$ curl -s http://127.0.0.1:8015/api/products/   ->  id 1 = "Teclado mecánico", price 249.90
+$ curl -s -X POST http://127.0.0.1:8015/api/token/ -d {"username":"ana","password":"<clave ficticia de seed_data.py>"}   ->  access: <token, no se muestra>
+$ curl -s -X POST http://127.0.0.1:8015/api/orders/ -H "Authorization: Bearer <token>" -H "Content-Type: application/json" \
+    -d '{"items":[{"product":1,"quantity":2,"price":"0.01"}],"total":"0.02"}'
+{"id":2,"total":"0.02","items":[{"product":1,"quantity":2,"unit_price":"0.01"}]}
+HTTP 201
+
+$ python manage.py shell -c "...último pedido de ana en la base..."
+14 objects imported automatically (use -v 2 for details).
+
+Pedido 2: total guardado = 0.02
+  item producto 1 x2 unit_price guardado = 0.01 (precio real 249.90)
+Lo que debía cobrarse: 499.80  |  stock del teclado ahora: 10 (antes 12)
+Tienda cargada: 3 usuarios, 6 productos (1 retirado), 2 reseñas y 1 pedido de ana.
