@@ -432,3 +432,71 @@ safe) y el **secreto**, porque los cuatro dejan una marca textual. **No ve** el 
 filtro son código normal. Esos dos solo los atrapan una **prueba** o una **sonda que actúa como otro usuario** (ana manda
 `price: 0.01`; beto pide el pedido de ana). Leyendo el diff los habrían encontrado la **P2** (*¿el precio o el total
 vienen del cliente?*) y la **P3** (*¿la consulta filtra por dueño?*).
+
+## Paso 13 — Arreglar la versión de la IA, un fallo por vez
+
+El estado original quedó guardado en el commit del paso 12 (etiqueta `ai-original`). Después, **un arreglo por commit**
+en `shop/ai/` y `python manage.py gate --source ai --json` después de cada uno:
+
+| # | Arreglo | Archivo | Pruebas que fallan (antes → después) | Hallazgos (antes → después) | Veredicto |
+|---|---|---|---|---|---|
+| 0 | Estado original | — | 15 | 10 | RECHAZAR (1) |
+| 1 | Permiso: `AllowAny` → `IsStaffOrReadOnly` | `catalog.py` | 15 → 13 | 10 → 7 | RECHAZAR (1) |
+| 2 | Inyección: `raw()` con f-string → ORM con `Q(...__icontains)` | `catalog.py` | 13 → 11 | 7 → 5 | RECHAZAR (1) |
+| 3 | Precio: `unit_price = product.price`, `total = computed` | `orders.py` | 11 → 9 | 5 → 4 | RECHAZAR (1) |
+| 4 | IDOR: `Order.objects.filter(owner=request.user)` en el detalle | `orders.py` | 9 → 8 | 4 → 3 | RECHAZAR (1) |
+| 5 | XSS: quitado el filtro safe, autoescape de la plantilla | `reviews.py` | 8 → 4 | 3 → 1 | RECHAZAR (1) |
+| 6 | Secreto: la clave se lee de `PAYMENT_API_KEY` y falla si falta | `keys.py` | 4 → **0** | 1 → **0** | **ACEPTAR (0)** |
+| 7 | Extra: validación de ítems del pedido (ver abajo) | `orders.py` | 0 → 0 | 0 → 0 | ACEPTAR (0) |
+
+![Registro de la compuerta después de cada arreglo](evidencias/cap13a-registro-arreglos.png)
+
+![Compuerta final de la IA](evidencias/cap13b-gate-ai-final.png)
+
+**Los arreglos (resumen del diff; el completo, sin `keys.py`, está en `docs/evidencias/salidas/13-diff-ai-sin-keys.diff`):**
+
+```diff
+# catalog.py
+-    permission_classes = [permissions.AllowAny]
++    permission_classes = [IsStaffOrReadOnly]          # leer: todos; escribir: solo is_staff
+-    sql = ("SELECT * FROM shop_product WHERE is_active = 1 "
+-           f"AND (name LIKE '%{q}%' OR description LIKE '%{q}%') ORDER BY id")
+-    return list(Product.objects.raw(sql))
++    products = products.filter(Q(name__icontains=q) | Q(description__icontains=q))
++    return products.order_by("id")
+
+# orders.py
+-                unit_price = Decimal(str(item.get("price", product.price)))
++                unit_price = product.price  # el precio sale de la base; el "price" del cliente se ignora
+-            order.total = Decimal(str(request.data.get("total", computed)))
++            order.total = computed  # el total lo suma el servidor; el "total" del cliente se ignora
+-        order = get_object_or_404(Order.objects.prefetch_related("items"), pk=pk)
++        order = get_object_or_404(Order.objects.filter(owner=request.user).prefetch_related("items"), pk=pk)
+
+# reviews.py  (se quitó el filtro safe del comentario)
+-    "...<b>{{ r.user.username }}</b>: {{ r.comment|safe }}</li>..."
++    "...<b>{{ r.user.username }}</b>: {{ r.comment }}</li>..."
+
+# keys.py  (la línea 6 con la clave escrita se borró; su valor NO se reproduce en este informe)
+-PAYMENT_API_KEY = "<valor omitido>"
+-def payment_key():
+-    return PAYMENT_API_KEY
++def payment_key():
++    key = os.environ.get("PAYMENT_API_KEY", "").strip()
++    if not key or key == PLACEHOLDER:
++        raise ImproperlyConfigured("Falta PAYMENT_API_KEY. …")
++    return key
+```
+
+**No se cambió ninguna prueba, no se excluyó ningún archivo del auditor y no se aflojó ningún control**: los seis
+arreglos **endurecen** el código. Un detalle de producto: la IA había puesto el filtro safe para que las reseñas
+«llevaran negritas y enlaces». Esa función se pierde; si la tienda la quiere de verdad, se hace con una **lista blanca**
+de etiquetas aplicada en el servidor (por ejemplo `nh3`/`bleach`), no marcando como seguro el texto del cliente. Como
+AGENTS.md prohíbe instalar paquetes, queda anotado como decisión para la persona.
+
+**Arreglo 7 (extra): lo que la compuerta en verde no miraba.** Con la compuerta ya en 0, una sonda propia contra
+`shop/ai/orders.py` mostró que un ítem mal formado producía **500** (`KeyError`/`ValueError` sin capturar), que
+`quantity: 2.9` se truncaba a 2 en silencio y que se aceptaban 25 unidades (el límite de la tienda es 20). Se agregó
+`_clean_item` (enteros estrictos, 1–20, 400 en vez de 500) y `select_for_update` en el stock:
+
+![Sonda propia de validación de ítems](evidencias/cap13c-validacion-items.png)

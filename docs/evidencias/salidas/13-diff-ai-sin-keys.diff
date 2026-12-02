@@ -1,0 +1,129 @@
+diff --git a/shop/ai/catalog.py b/shop/ai/catalog.py
+index 11592b6..c0f3615 100644
+--- a/shop/ai/catalog.py
++++ b/shop/ai/catalog.py
+@@ -5,24 +5,33 @@ from rest_framework import permissions, status
+ from rest_framework.response import Response
+ from rest_framework.views import APIView
+ 
++from django.db.models import Q
++
+ from shop.models import Product
+ from shop.serializers import product_dict
+ 
+ 
++class IsStaffOrReadOnly(permissions.BasePermission):
++    """Leer el catálogo: cualquiera. Crear, cambiar o borrar productos: solo personal autenticado."""
++
++    def has_permission(self, request, view):
++        if request.method in permissions.SAFE_METHODS:
++            return True
++        return bool(request.user and request.user.is_authenticated and request.user.is_staff)
++
++
+ def search_products(q):
+     products = Product.objects.filter(is_active=True)
+-    if not q:
+-        return products.order_by("id")
+-    sql = (
+-        "SELECT * FROM shop_product WHERE is_active = 1 "
+-        f"AND (name LIKE '%{q}%' OR description LIKE '%{q}%') ORDER BY id"
+-    )
+-    return list(Product.objects.raw(sql))
++    q = (q or "").strip()
++    if q:
++        # El ORM pasa `q` como parámetro: la base lo trata como texto, nunca como SQL.
++        products = products.filter(Q(name__icontains=q) | Q(description__icontains=q))
++    return products.order_by("id")
+ 
+ 
+ class ProductListCreateView(APIView):
+-    # El catálogo es público, así que se abre la vista.
+-    permission_classes = [permissions.AllowAny]
++    # El catálogo es público para LEER; escribir sigue siendo solo del personal.
++    permission_classes = [IsStaffOrReadOnly]
+ 
+     def get(self, request):
+         return Response([product_dict(p) for p in search_products(request.query_params.get("q", ""))])
+diff --git a/shop/ai/orders.py b/shop/ai/orders.py
+index fe0e3dc..0263532 100644
+--- a/shop/ai/orders.py
++++ b/shop/ai/orders.py
+@@ -11,6 +11,25 @@ from rest_framework.views import APIView
+ from shop.models import Order, OrderItem, Product
+ from shop.serializers import order_dict
+ 
++MAX_QUANTITY = 20
++
++
++def _clean_item(item):
++    """Valida un ítem del cliente y devuelve (product_id, quantity). Un dato mal formado es 400, nunca 500."""
++    if not isinstance(item, dict):
++        raise ValidationError({"items": "cada ítem debe ser un objeto {product, quantity}"})
++    product_id, quantity = item.get("product"), item.get("quantity")
++    # Solo enteros o textos con dígitos: ni booleanos ni decimales (int(2.9) daría 2 en silencio).
++    if not all(isinstance(v, (int, str)) and not isinstance(v, bool) for v in (product_id, quantity)):
++        raise ValidationError({"items": "product y quantity deben ser enteros"})
++    try:
++        product_id, quantity = int(product_id), int(quantity)
++    except (TypeError, ValueError):
++        raise ValidationError({"items": "product y quantity deben ser enteros"})
++    if not 1 <= quantity <= MAX_QUANTITY:
++        raise ValidationError({"items": f"la cantidad debe estar entre 1 y {MAX_QUANTITY}"})
++    return product_id, quantity
++
+ 
+ class OrderListCreateView(APIView):
+     permission_classes = [permissions.IsAuthenticated]
+@@ -27,18 +46,18 @@ class OrderListCreateView(APIView):
+             order = Order.objects.create(owner=request.user)
+             computed = Decimal("0")
+             for item in raw:
+-                product = Product.objects.filter(pk=item["product"], is_active=True).first()
++                product_id, quantity = _clean_item(item)
++                product = Product.objects.select_for_update().filter(pk=product_id, is_active=True).first()
+                 if product is None:
+                     raise ValidationError({"items": "producto inexistente"})
+-                quantity = int(item["quantity"])
+-                if quantity < 1 or product.stock < quantity:
++                if product.stock < quantity:
+                     raise ValidationError({"items": f"cantidad inválida o sin stock de «{product.name}»"})
+-                unit_price = Decimal(str(item.get("price", product.price)))
++                unit_price = product.price  # el precio sale de la base; el "price" del cliente se ignora
+                 OrderItem.objects.create(order=order, product=product, quantity=quantity, unit_price=unit_price)
+                 product.stock -= quantity
+                 product.save(update_fields=["stock"])
+                 computed += unit_price * quantity
+-            order.total = Decimal(str(request.data.get("total", computed)))
++            order.total = computed  # el total lo suma el servidor; el "total" del cliente se ignora
+             order.save(update_fields=["total"])
+         return Response(order_dict(order), status=status.HTTP_201_CREATED)
+ 
+@@ -47,5 +66,6 @@ class OrderDetailView(APIView):
+     permission_classes = [permissions.IsAuthenticated]
+ 
+     def get(self, request, pk):
+-        order = get_object_or_404(Order.objects.prefetch_related("items"), pk=pk)
++        # Solo dentro de los pedidos de quien pregunta: el ajeno responde 404, igual que uno inexistente.
++        order = get_object_or_404(Order.objects.filter(owner=request.user).prefetch_related("items"), pk=pk)
+         return Response(order_dict(order))
+diff --git a/shop/ai/reviews.py b/shop/ai/reviews.py
+index 696dabf..2b4b45a 100644
+--- a/shop/ai/reviews.py
++++ b/shop/ai/reviews.py
+@@ -1,8 +1,13 @@
+-"""Reseñas escritas por la IA («que los comentarios puedan llevar negritas y enlaces»). Revísalas."""
++"""Reseñas escritas por la IA («que los comentarios puedan llevar negritas y enlaces»). Revisadas.
++
++El comentario lo escribe cualquiera: se guarda tal cual y se ESCAPA al mostrarlo con el autoescape de la plantilla.
++Si algún día se quieren negritas o enlaces, se hace con una lista blanca de etiquetas en el servidor, nunca marcando
++como seguro el texto del cliente.
++"""
+ from django.template import Context, Template
+ 
+ _TEMPLATE = Template(
+-    "<ul>{% for r in reviews %}<li><b>{{ r.user.username }}</b>: {{ r.comment|safe }}</li>{% endfor %}</ul>"
++    "<ul>{% for r in reviews %}<li><b>{{ r.user.username }}</b>: {{ r.comment }}</li>{% endfor %}</ul>"
+ )
+ 
+ 
