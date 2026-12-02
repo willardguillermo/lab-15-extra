@@ -500,3 +500,36 @@ AGENTS.md prohíbe instalar paquetes, queda anotado como decisión para la perso
 `_clean_item` (enteros estrictos, 1–20, 400 en vez de 500) y `select_for_update` en el stock:
 
 ![Sonda propia de validación de ítems](evidencias/cap13c-validacion-items.png)
+
+## Paso 14 — La clave de pagos como incidente
+
+![La clave fuera del código pero no del historial](evidencias/cap14-incidente-clave.png)
+
+**Comprobaciones:** `.env` está en `.gitignore` (línea 5, `git check-ignore` lo confirma) y
+`python manage.py audit --source ai --only static` da **0 hallazgos**: ya no hay ninguna clave en el código actual.
+
+**¿Por qué sacarla del archivo no basta?** Porque git guarda **todas** las versiones: la clave sigue en el commit
+original (`a3a8ad7`, etiqueta `ai-original`) de este repositorio, en la plantilla pública de la que se clonó y en
+cualquier copia, fork, caché o CI que la haya descargado. Borrarla del archivo solo evita que se siga filtrando *desde
+ahora*; reescribir la historia tampoco sirve, porque no se puede «des-clonar» lo que otros ya tienen. Desde el momento
+en que se subió, hay que suponer que **alguien la tiene**: la clave está **filtrada** y lo único que la neutraliza es
+que el proveedor deje de aceptarla.
+
+**Qué hay que pedirle al proveedor y en qué orden:**
+
+1. **Rotar:** en el panel del proveedor de pagos, generar una **clave nueva** (con los permisos mínimos que use la
+   tienda). Todavía no se revoca la vieja, para no tumbar los cobros mientras se cambia.
+2. **Configurar la nueva en el entorno:** cargarla como `PAYMENT_API_KEY` en el servidor (variables de entorno o el
+   gestor de secretos de la plataforma) y en cada `.env` local que la necesite, **nunca** en el repositorio. Reiniciar
+   la aplicación y comprobar un cobro de prueba. Como `payment_key()` falla si falta la variable, un despliegue sin la
+   clave no arranca en vez de fallar a medias.
+3. **Retirar la vieja:** **revocarla** en el proveedor para que deje de funcionar. A partir de aquí la copia filtrada
+   no sirve para nada.
+4. **Revisar el uso:** pedir al proveedor (o revisar en su panel) los registros de la clave vieja desde el día en que
+   se subió: cobros, reembolsos o consultas que la tienda no hizo. Si los hay, se trata como incidente de seguridad
+   con el proveedor.
+
+Este orden (nueva → entorno → revocar la vieja) evita cortar el servicio y deja la ventana de exposición lo más corta
+posible. **Rotar la clave lo hace la persona, no el agente** (AGENTS.md): el agente solo la reporta por ruta y línea,
+la saca del código y avisa. En este laboratorio la clave es ficticia, pero se trató como si fuera real: su valor no
+aparece en este informe, en las salidas guardadas ni en ningún mensaje de commit.

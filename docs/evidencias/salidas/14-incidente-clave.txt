@@ -1,0 +1,17 @@
+$ grep -n "^\.env$" .gitignore
+5:.env
+
+$ git check-ignore -v .env
+.gitignore:5:.env	.env
+
+$ python manage.py audit --source ai --only static
+Auditoría de la tienda — código de: ai
+0 hallazgo(s), 0 de severidad ALTA.
+
+$ # ¿la constante sigue en el código actual? (solo se cuenta, no se imprime)
+$ git grep -c 'PAYMENT_API_KEY = ' HEAD -- shop/ai/keys.py   ->  0 coincidencias
+$ # ¿y en el historial?
+$ git grep -c 'PAYMENT_API_KEY = ' ai-original -- shop/ai/keys.py   ->  1 coincidencia (sigue en el commit ai-original y en la plantilla pública)
+$ git log --oneline -- shop/ai/keys.py
+44de661 fix(ai/keys): paso 13.6 - secreto: la clave de pagos se lee de PAYMENT_API_KEY y f
+a3a8ad7 Extra S15: auditoría de seguridad de la tienda con IA (agente bajo AGENTS.md y co
